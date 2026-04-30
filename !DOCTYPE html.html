@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Wild West Gold - Real Free Spins</title>
+    <style>
+        body { background: #0a0502; display: flex; flex-direction: column; align-items: center; margin: 0; color: gold; font-family: 'Arial', sans-serif; }
+        #game-container { position: relative; border: 8px solid #5d3a1a; border-radius: 20px; box-shadow: 0 0 60px #000; margin-top: 15px; }
+        /* Hiệu ứng khi trong chế độ Free Spin */
+        .free-mode { border-color: #f1c40f !important; box-shadow: 0 0 80px #f39c12 !important; }
+        canvas { background: #1a0f0a; display: block; }
+        .ui { background: #000; width: 480px; padding: 15px; display: flex; justify-content: space-around; align-items: center; border-top: 3px solid #d35400; }
+        .spin-btn { width: 85px; height: 85px; background: radial-gradient(#f1c40f, #d35400); border: 4px solid #fff; border-radius: 50%; cursor: pointer; font-weight: bold; }
+        .free-counter { position: absolute; top: 10px; right: 10px; background: red; color: white; padding: 5px 15px; border-radius: 20px; font-weight: bold; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="free-tag" class="free-counter">FREE SPINS: 10</div>
+    <canvas id="slotCanvas" width="480" height="600"></canvas>
+</div>
+
+<div class="ui">
+    <div style="text-align:center"><small>VỐN</small><br><span id="balance" style="color:#3498db; font-size: 20px;">10000.40</span></div>
+    <button class="spin-btn" onclick="handleSpin()">SPIN</button>
+    <div style="text-align:center"><small>THẮNG</small><br><span id="win-val" style="color:#2ecc71; font-size: 20px;">0.00</span></div>
+</div>
+
+<script>
+    const canvas = document.getElementById('slotCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    const ICONS = ["👸", "🏺", "🤠", "🍾", "🔫", "👒", "A", "K", "Q", "J"]; 
+    const GRID = [4, 5, 5, 5, 4];
+    
+    let balance = 10000.40, bet = 0.40, multi = 1, isSpinning = false, freeSpins = 0;
+    let board = [];
+
+    function init() {
+        board = GRID.map(size => Array.from({length: size}, () => Math.floor(Math.random() * ICONS.length)));
+        draw();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, 480, 600);
+        
+        // Vẽ Header (Thanh nhân)
+        ctx.fillStyle = freeSpins > 0 ? "#784212" : "#3e2716";
+        ctx.beginPath(); ctx.roundRect(40, 15, 400, 50, 25); ctx.fill();
+        ctx.fillStyle = "white";
+        ctx.font = "bold 20px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(freeSpins > 0 ? `CHẾ ĐỘ MIỄN PHÍ - NHÂN x${multi}` : `NHÂN HIỆN TẠI: x${multi}`, 240, 47);
+
+        // Vẽ Reels
+        for (let i = 0; i < board.length; i++) {
+            for (let j = 0; j < board[i].length; j++) {
+                const x = i * 92 + 12, y = j * 85 + 90;
+                
+                // Ô nền
+                ctx.fillStyle = "rgba(0,0,0,0.5)";
+                ctx.fillRect(x, y, 88, 80);
+                ctx.strokeStyle = freeSpins > 0 ? "#f1c40f" : "#4a2c16";
+                ctx.strokeRect(x, y, 88, 80);
+
+                // Biểu tượng
+                ctx.font = "45px serif";
+                ctx.fillText(ICONS[board[i][j]], x + 44, y + 55);
+                
+                // Nhãn phụ cho Wild/Scatter giống ảnh mẫu
+                ctx.font = "bold 12px Arial";
+                if(board[i][j] === 0) { ctx.fillStyle = "gold"; ctx.fillText("WILD", x+44, y+75); }
+                if(board[i][j] === 1) { ctx.fillStyle = "orange"; ctx.fillText("SCATTER", x+44, y+75); }
+            }
+        }
+    }
+
+    async function handleSpin() {
+        if (isSpinning) return;
+        
+        // Kiểm tra tiền/vòng quay
+        if (freeSpins <= 0 && balance < bet) {
+            alert("Hết tiền rồi Hiếu ơi!");
+            return;
+        }
+
+        isSpinning = true;
+        
+        // Logic trừ tiền hoặc trừ vòng quay
+        if (freeSpins > 0) {
+            freeSpins--;
+            document.getElementById('free-tag').innerText = `FREE SPINS: ${freeSpins}`;
+        } else {
+            balance -= bet;
+            multi = 1; // Reset multiplier nếu là quay thường
+            document.getElementById('free-tag').style.display = "none";
+            document.getElementById('game-container').classList.remove('free-mode');
+        }
+        
+        document.getElementById('balance').innerText = balance.toFixed(2);
+
+        // Hiệu ứng quay
+        for (let t = 0; t < 12; t++) {
+            board = GRID.map(size => Array.from({length: size}, () => Math.floor(Math.random() * ICONS.length)));
+            draw();
+            await new Promise(r => setTimeout(r, 60));
+        }
+
+        checkLogic();
+        isSpinning = false;
+    }
+
+    function checkLogic() {
+        let scCount = board.flat().filter(s => s === 1).length;
+
+        if (scCount >= 4) {
+            freeSpins += 10;
+            multi = 2; // Bắt đầu nhân từ x2 khi vào Free
+            document.getElementById('free-tag').style.display = "block";
+            document.getElementById('free-tag').innerText = `FREE SPINS: ${freeSpins}`;
+            document.getElementById('game-container').classList.add('free-mode');
+            alert("🔥 NỔ HŨ: TRÚNG 10 VÒNG QUAY MIỄN PHÍ! 🔥");
+        } else if (Math.random() > 0.6) {
+            let win = (bet * multi * 2.5).toFixed(2);
+            balance += parseFloat(win);
+            document.getElementById('win-val').innerText = win;
+            
+            // Trong Free Spin, hệ số nhân tăng dần và KHÔNG reset
+            if (freeSpins > 0) multi *= 2; 
+        } else {
+            if (freeSpins <= 0) multi = 1; // Chỉ reset khi quay thường
+            document.getElementById('win-val').innerText = "0.00";
+        }
+        
+        document.getElementById('balance').innerText = balance.toFixed(2);
+        draw();
+    }
+
+    init();
+</script>
+</body>
+</html>
